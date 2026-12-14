@@ -8,4 +8,282 @@
 :root{--bg:#f6f5f1;--card:#ffffff;--text:#1f2328;--muted:#6b7280;--accent:#0f766e;--accent-text:#ffffff;--border:#e2e0d8;--a:.28;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171a;--card:#1d2125;--text:#eceff1;--muted:#9aa4ad;--accent:#2dd4bf;--accent-text:#06201c;--border:#2c3238;--a:.42}}
-:root[data-t
+:root[data-theme="dark"]{--bg:#14171a;--card:#1d2125;--text:#eceff1;--muted:#9aa4ad;--accent:#2dd4bf;--accent-text:#06201c;--border:#2c3238;--a:.42}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;line-height:1.8}
+main{max-width:640px;margin:0 auto;padding:20px 16px 32px}
+h1{font-size:1.3rem;margin:8px 0 4px}
+p.sub{margin:0 0 14px;color:var(--muted);font-size:.93rem}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:12px}
+.univ{text-align:center;font-size:.9rem;line-height:1.9}
+.univ b{display:block;font-size:1rem;color:var(--accent)}
+textarea{width:100%;min-height:130px;border:0;outline:0;resize:vertical;background:transparent;color:var(--text);font:inherit;font-size:1.15rem}
+.row{display:flex;gap:8px;margin-bottom:12px}
+button{font:inherit;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--text);padding:10px 14px;cursor:pointer}
+button.primary{flex:1;background:var(--accent);color:var(--accent-text);border-color:var(--accent);font-weight:600}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tabs button{padding:6px 12px;font-size:.88rem;border-radius:99px}
+.tabs button.on{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+.m{border-radius:5px;padding:1px 3px}
+.m.tr{background:hsl(210 80% 50%/var(--a))}.m.lm{background:hsl(30 90% 50%/var(--a))}.m.rl{background:hsl(280 60% 55%/var(--a))}
+.m.pf{background:hsl(160 70% 40%/var(--a))}
+.m.ab{background:hsl(350 75% 50%/var(--a))}.m.cz{background:hsl(140 60% 40%/var(--a))}
+.m.gp{background:hsl(190 70% 45%/var(--a))}.m.ct{background:hsl(45 90% 50%/var(--a))}
+.hl{font-size:1.15rem;white-space:pre-wrap}
+.legend{font-size:.8rem;color:var(--muted);margin:0 0 10px}
+.ttl{font-weight:600;margin-bottom:4px}
+.r{font-size:.95rem;margin-top:2px}.r b{color:var(--accent);font-weight:600}
+.note{color:var(--muted);font-size:.85rem}
+.credit{text-align:center;color:var(--muted);font-size:.85rem;margin-top:20px;line-height:1.9}
+.credit b{color:var(--text)}
+</style>
+</head>
+<body>
+<main>
+  <div class="card univ">
+    <b>جامعة مصطفى إسطنبولي – معسكر</b>
+    كلية الآداب واللغات<br>قسم اللغة والأدب العربي<br>تخصص: لسانيات تطبيقية
+  </div>
+  <h1>🧠 محلّل النصوص في اللسانيات العرفانية</h1>
+  <p class="sub">الصق آية أو نصًا عربيًا، ثم اختر نمط التحليل: كل تبويب يوافق تمرينًا من التمارين الأربعة.</p>
+
+  <div class="card"><textarea id="src" dir="rtl" placeholder="اكتب النص أو الصقه هنا…"></textarea></div>
+  <div class="row">
+    <button class="primary" id="go">حلّل</button>
+    <button id="ex">مثال</button>
+    <button id="clr">مسح</button>
+  </div>
+
+  <div id="result" hidden>
+    <div class="tabs" id="tabs"></div>
+    <div id="panels"></div>
+  </div>
+
+  <p class="note">تنبيه منهجي: التحليل آلي يعتمد على معجم وقواعد تقريبية، فمخرجاته «مقترحات» تُراجَع. اختيار المسار والمعلَم والواجهة والقاعدة النهائي يعود إلى الباحث وسياق النص.</p>
+
+  <div class="credit">من إعداد الطلبة:<br><b>ستي أحمد أمير عبد القادر</b><br><b>كبير سهام</b></div>
+</main>
+
+<script>
+(function(){
+  function norm(s){return s.replace(/[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]/g,'').replace(/[إأآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه');}
+  function L(s){return s.split(' ').filter(Boolean).map(norm);}
+  var TOK=/[\u0621-\u065F\u0670\u0671\u06D6-\u06DC\u06DF-\u06E8\u06EA-\u06ED]+/g;
+  var PRE=['وال','فال','بال','كال','لل','ال','و','ف','ب','ل','ك','س'];
+  var SUF=['هما','هم','هن','ها','كم','نا','ه','ك','ي'];
+  function forms(n){
+    var f=[n];
+    PRE.forEach(function(p){if(n.indexOf(p)===0&&n.length-p.length>=2)f.push(n.slice(p.length));});
+    f.slice().forEach(function(x){SUF.forEach(function(s){if(x.length-s.length>=3&&x.slice(-s.length)===s)f.push(x.slice(0,-s.length));});});
+    f.slice().forEach(function(x){if('يتنا'.indexOf(x.charAt(0))>-1&&x.length>3)f.push(x.slice(1));});
+    return f;
+  }
+  function has(f,ex,st){return f.some(function(x){return ex.indexOf(x)>-1||st.some(function(s){return x.indexOf(s)===0;});});}
+  function parse(text){
+    var T=[],m;TOK.lastIndex=0;
+    while((m=TOK.exec(text))){var n=norm(m[0]);if(n)T.push({o:m[0],n:n,f:forms(n),s:m.index,e:TOK.lastIndex});}
+    return T;
+  }
+  var STOP=L('و ف ثم ان ما لا لم لن قد الذي التي الذين هو هي هم هن انت انا نحن كان ام او بل لكن ذلك هذا هذه تلك اولئك ايها يا ال');
+  var PRONS=L('ها هم هن هما ه كم ك نا ي كما كن ني');
+  var RELS={'في':['في','ظرفية: الحاوية'],'علي':['على','استعلاء: العلو والتماس'],'الي':['إلى','انتهاء: غاية المسار'],'عن':['عن','مجاوزة وابتعاد'],'من':['من','ابتداء: مصدر المسار'],'فوق':['فوق','عمودية: الأعلى'],'تحت':['تحت','عمودية: الأسفل'],'بين':['بين','التوسّط'],'عند':['عند','القرب'],'لدي':['لدى','القرب'],'خلف':['خلف','الخلف'],'وراء':['وراء','الخلف'],'امام':['أمام','الأمام'],'حول':['حول','الإحاطة'],'مع':['مع','المصاحبة'],'دون':['دون','التجاوز والأدنى'],'بعد':['بعد','التعاقب والتأخر'],'قبل':['قبل','التعاقب والتقدم']};
+  function relOf(n){
+    var c=[n];if(n.length>2&&(n.charAt(0)==='و'||n.charAt(0)==='ف'))c.push(n.slice(1));
+    for(var i=0;i<c.length;i++){
+      if(RELS[c[i]])return {k:c[i],p:null};
+      for(var k in RELS){if(c[i].indexOf(k)===0&&PRONS.indexOf(c[i].slice(k.length))>-1)return {k:k,p:c[i].slice(k.length)};}
+    }
+    return null;
+  }
+  function isFn(n){return STOP.indexOf(n)>-1||!!relOf(n);}
+
+  /* التمرين 1: المسار والمعلَم */
+  function a1(T){
+    var marks={},cards=[];
+    T.forEach(function(t,i){
+      var r=relOf(t.n);if(!r)return;
+      var tr=null,lm=null,j;
+      for(j=i-1;j>=0;j--){if(!isFn(T[j].n)&&T[j].n.length>=3){tr=j;break;}}
+      if(!r.p){for(j=i+1;j<T.length;j++){if(isFn(T[j].n)||T[j].n.length<3)continue;lm=j;break;}}
+      if(tr===null&&lm===null&&!r.p)return;
+      marks[i]='rl';
+      if(tr!==null&&!marks[tr])marks[tr]='tr';
+      if(lm!==null&&!marks[lm])marks[lm]='lm';
+      var R=RELS[r.k];
+      var trT=tr!==null?T[tr].o:'الفاعل المضمر في الفعل';
+      var lmT=lm!==null?T[lm].o:'ضمير متصل بالأداة (-'+r.p+') يحيل إلى مذكور سابق';
+      cards.push({t:'العلاقة: '+R[0]+' ('+R[1]+')',rows:[
+        ['المسار (Trajector)',trT],
+        ['المعلَم (Landmark)',lmT],
+        ['قراءة','يتجه الانتباه أولًا إلى «'+trT+'» بوصفه الأبرز، ويُتَّخذ «'+(lm!==null?T[lm].o:'المرجع المذكور')+'» خلفية مرجعية يُحدَّد بالنسبة إليها موضعه أو حركته.']
+      ]});
+    });
+    return {marks:marks,cards:cards.slice(0,10),
+      legend:'الأزرق: المسار · البرتقالي: المعلَم · البنفسجي: أداة العلاقة',
+      note:'مبدأ التوزيع غير المتكافئ للانتباه: يُبرَز عنصر (المسار) على خلفية عنصر آخر (المعلَم) في علاقة مكانية أو حدثية.',
+      empty:'لم تُرصد أداة علاقة مكانية (في، على، من، إلى، فوق، تحت، بين…). قد يكون المسار والمعلَم هنا في علاقة الفعل بفاعله ومفعوله، فحدّدهما يدويًا.'};
+  }
+
+  /* التمرين 2: الواجهة والقاعدة */
+  var DOMS=[
+   ['الجسد','الجسد الإنساني وأعضاؤه','يد راس دم فم عين','قلب قلوب بطن ايدي سمع بصر فؤاد لسان وجه عنق ظهر عظام لحم جلد صدر'],
+   ['الماء والطبيعة','عناصر الطبيعة والماء والمطر','ماء بحر نهر','انهار بحار مطر سحاب رياح ريح جبال سيل وادي اودي عيون'],
+   ['السماء والأرض (الكون)','البنية الكونية: علو وسفل','','سما ارض شمس قمر نجوم نجم كواكب افلاك عرش'],
+   ['النبات والثمر','دورة الزرع والنمو والثمر','','شجر ثمر زرع نبت حب ورق نخل عنب زيتون جنات جنه'],
+   ['الطعام والشراب','الأكل والشرب والرزق','','اكل طعام شرب رزق لحم خبز فاكه عسل لبن خمر'],
+   ['السفر والطريق','الانتقال من بداية إلى غاية','','طريق سبيل صراط سار سفر مشي سعي مسلك هدي'],
+   ['العمارة والبناء','البناء والمسكن وأجزاؤه','','بني بنيان بناء بيت سقف جدار باب ابواب قصر صرح فراش'],
+   ['النور والظلمة','الإبصار والضوء والعتمة','','نور ظلم ضياء ضوء سراج ظل'],
+   ['المال والتجارة','التبادل والربح والخسارة','','تجار ربح خسر باع اشتر شري ثمن مال ميزان اجر دين قرض بيع'],
+   ['الحرب والقتال','المواجهة والنصر والهزيمة','','قتال قتل جهاد سلاح عدو نصر حرب جند سيف'],
+   ['الزمن','الوقت وتعاقبه','','يوم ليل نهار حين اجل ساعه عصر دهر وقت اوان'],
+   ['الحيوان','عالم الدواب والطير','','دابه طير انعام ناقه كلب ذباب نحل بقر غنم جمل'],
+   ['الأسرة والقرابة','العلاقات الأسرية','اب ام ابن اخ','والد زوج اهل ابناء اخوه ولد'],
+   ['الآخرة (الجنة والنار)','عالم الجزاء بعد الحساب','','جنه جنات نار جحيم سعير عذاب نعيم خلد قيام حساب جزاء']
+  ].map(function(d){return {n:d[0],d:d[1],ex:L(d[2]),st:L(d[3])};});
+  function a2(T){
+    var marks={},found={};
+    T.forEach(function(t,i){
+      DOMS.forEach(function(D,k){
+        if(has(t.f,D.ex,D.st)){(found[k]=found[k]||{})[t.o]=1;if(!marks[i])marks[i]='pf';}
+      });
+    });
+    var cards=Object.keys(found).map(function(k){
+      var D=DOMS[k],w=Object.keys(found[k]);
+      return {t:'القاعدة: '+D.n,rows:[
+        ['الواجهة (Profile)',w.join('، ')],
+        ['القاعدة التصورية (Base)',D.d],
+        ['أثر الإبراز','إبراز «'+w[0]+'» يستدعي قاعدته كاملة، فلا يُفهم إلا بالنسبة إلى مجال «'+D.n+'».']
+      ]};
+    });
+    return {marks:marks,cards:cards,
+      legend:'الأخضر: ألفاظ الواجهة (العنصر المُبرَز)',
+      note:'الواجهة هي ما يُبرَز في التعبير، والقاعدة هي المجال التصوري الذي لا يُفهم إلا في ضوئه.',
+      empty:'لم تُرصد ألفاظ تنتمي إلى المجالات المعجمية المدمجة. جرّب نصًا فيه ألفاظ أكثر تصويرًا.'};
+  }
+
+  /* التمرين 3: التشييء */
+  var ABS=L('رحمه رحمت عذاب ظلم علم ايمان كفر شكر ذكر خوف سلطان امر قول حق باطل صبر تقوي خير شر ذنب اثم هدي ضلال فتنه نعمه نعمت بركه امانه عهد ميثاق حكمه مغفره فضل كلمه حياه موت وعد وعيد قضاء قدر نصر عدل احسان ظلمات عمل اعمال سعي اجر ثواب جزاء حسنه سيئه طاعه معصيه تلاوه');
+  var CZ=[
+   ['نزل','ما يُنزَّل من علو',0],['انزل','ما يُنزَّل من علو',0],['اخرج','ما يُخرَج من وعاء',0],['بسط','ما يُبسَط باليد',0],['قبض','ما يُقبَض باليد',0],
+   ['قذف','مقذوف يُرمى',0],['حمل','حِمل يُحمَل',0],['لبس','ثوب يُلبَس',0],['اعتصم','حبل يُتمسَّك به',0],['ختم','ما يُختَم عليه',0],['طبع','ما يُطبَع عليه',0],
+   ['غشي','غطاء يُغشّي',0],['غشاو','غطاء',0],['ذاق','طعام يُذاق',0],['اذاق','طعام يُذاق',0],['مس','ما يُلمَس',0],['اشتر','سلعة تُشترى',0],['شري','سلعة تُشترى',0],
+   ['باع','سلعة تُباع',0],['ثمن','سلعة لها ثمن',0],['ربح','ربح تجارة',0],['خسر','خسارة تجارة',0],['اخذ','شيء يُؤخَذ',0],['ثقل','ثِقل يُحمَل',0],['نبذ','شيء يُطرَح',0],['تلق','شيء يُتلقّى',0],
+   ['حبل','حبل مادي يُمسَك',1],['لباس','ثوب يُلبَس',1],['فراش','بساط يُفرَش',1],['ثوب','ثوب',1],['بنيان','بناء',1],['سراج','مصباح',1],['مفاتح','مفاتيح تفتح وتغلق',1],['تجار','تجارة وبضاعة',1]
+  ].map(function(c){return {k:norm(c[0]),m:c[1],noun:c[2]};});
+  function a3(T){
+    var marks={},cards=[],absIdx=[];
+    T.forEach(function(t,i){if(has(t.f,ABS,[]))absIdx.push(i);});
+    T.forEach(function(t,c){
+      var z=null;
+      for(var q=0;q<CZ.length&&!z;q++){if(t.f.some(function(x){return x.indexOf(CZ[q].k)===0;}))z=CZ[q];}
+      if(!z)return;
+      var near=null,d=99;
+      absIdx.forEach(function(a){var dd=Math.abs(a-c);if(a!==c&&dd<=4&&dd<d){d=dd;near=a;}});
+      if(near===null&&!z.noun)return;
+      marks[c]='cz';if(near!==null)marks[near]='ab';
+      var tgt=near!==null?T[near].o:(T[c+1]?T[c+1].o:'—');
+      cards.push({t:'تشييء: '+(near!==null?T[near].o:T[c].o),rows:[
+        [near!==null?'المعنى المجرَّد (الهدف)':'السياق المعنوي',tgt],
+        ['الكيان المادي (المصدر)',T[c].o+' ← '+z.m],
+        ['قراءة','يُعامَل المعنوي معاملة الأشياء المحسوسة: '+z.m+'، فيُدرَك بوصفه كيانًا له حدود وحركة.']
+      ]});
+    });
+    return {marks:marks,cards:cards.slice(0,10),
+      legend:'الأحمر: المعنى المجرَّد · الأخضر الداكن: مؤشر التجسيد المادي',
+      note:'التشييء (Reification): تحويل المعنى المجرَّد إلى كيان ملموس يُسند إليه ما يُسند إلى الأشياء.',
+      empty:'لم يُرصد اقتران بين لفظ مجرَّد ومؤشر تجسيد مادي. قد يكون التشييء في بنية أعمق من هذا المعجم.'};
+  }
+
+  /* التمرين 4: التجميع الإدراكي */
+  var ANT=[['نور','ظلم'],['جن','نار'],['ليل','نهار'],['ارض','سما'],['خير','شر'],['حق','باطل'],['ايمان','كفر'],['اول','اخر'],['ظاهر','باطن'],['حيا','موت'],['يسر','عسر'],['شرق','غرب'],['قريب','بعيد'],['فوق','تحت'],['حلال','حرام'],['رحم','عذاب'],['صدق','كذب'],['هدي','ضلال'],['علو','سفل'],['سر','علن'],['غيب','شهاد'],['صبح','مسا'],['كبير','صغير'],['اعلي','اسفل']];
+  function a4(T,text){
+    var marks={},cards=[];
+    var run=[];
+    function flush(){if(run.length>=2){cards.push({t:'التقارب والعطف المتتابع',rows:[['العناصر',run.map(function(x){return T[x].o;}).join('، ')],['وجه الجمع','تجاور العناصر المعطوفة يجعلها تُدرَك مجموعة واحدة متقاربة في المقام.']]});run.forEach(function(x){marks[x]=marks[x]||'gp';});}run=[];}
+    T.forEach(function(t,i){
+      if(t.n.length>=4&&t.n.charAt(0)==='و'&&!isFn(t.n)){if(run.length&&run[run.length-1]!==i-1)flush();run.push(i);}
+      else flush();
+    });
+    flush();
+    var segs=text.split(/[﴿﴾۝،؛:.\n()؟!]/).map(function(s){return parse(s);}).filter(function(x){return x.length;});
+    var ends={};
+    segs.forEach(function(s){var w=s[s.length-1];var k=w.n.slice(-2);(ends[k]=ends[k]||[]).push(w.o);});
+    Object.keys(ends).forEach(function(k){
+      if(ends[k].length>=2&&k.length===2)cards.push({t:'التشابه: تماثل الفواصل («'+k+'»)',rows:[['العناصر',ends[k].join('، ')],['وجه الجمع','تماثل النهايات الصوتية يجمع الوحدات في سلسلة واحدة.']]});
+    });
+    var cnt={};
+    T.forEach(function(t,i){if(isFn(t.n))return;var b=t.f.length>1?t.f[1]:t.f[0];if(b.length<3)return;(cnt[b]=cnt[b]||[]).push(i);});
+    Object.keys(cnt).forEach(function(b){
+      if(cnt[b].length>=2){cards.push({t:'التشابه: تكرار «'+T[cnt[b][0]].o+'»',rows:[['عدد الورود',String(cnt[b].length)],['وجه الجمع','التكرار يربط مواضعه ويُبرز المفهوم المكرَّر محورًا للوحدة.']]});cnt[b].forEach(function(x){marks[x]=marks[x]||'gp';});}
+    });
+    var seq=[];
+    T.forEach(function(t,i){
+      var n=t.n,r=n.slice(1);
+      var exact=['ثم','حتي','فاذا','فلما','فان','فاما'].indexOf(n)>-1;
+      var fa=n.charAt(0)==='ف'&&n.length>=5&&'يتنا'.indexOf(r.charAt(0))>-1&&!relOf(n);
+      if(exact||fa){seq.push(i);marks[i]=marks[i]||'gp';}
+    });
+    if(seq.length>=2)cards.push({t:'التسلسل (التعاقب)',rows:[['أدوات التعاقب',seq.map(function(x){return T[x].o;}).join('، ')],['وجه الجمع','التعاقب بالفاء وثم يجعل الأحداث خطًّا متصلًا يُدرَك وحدة زمنية واحدة. (مؤشرات محتملة تُراجَع)']]});
+    ANT.forEach(function(p){
+      var a=-1,b=-1;
+      T.forEach(function(t,i){if(a<0&&t.f.some(function(x){return x.indexOf(p[0])===0;}))a=i;if(b<0&&t.f.some(function(x){return x.indexOf(p[1])===0;}))b=i;});
+      if(a>-1&&b>-1&&a!==b){marks[a]='ct';marks[b]='ct';cards.push({t:'التقابل',rows:[['الطرفان',T[a].o+' ⟷ '+T[b].o],['وجه الجمع','يُدرَك كل طرف بوصفه نقيض الآخر، فيشكّلان فئة واحدة ثنائية القطب.']]});}
+    });
+    if(segs.length>=2)cards.push({t:'الإغلاق',rows:[['الوحدات المغلقة',String(segs.length)],['خواتيمها',segs.map(function(s){return s[s.length-1].o;}).join('، ')],['وجه الجمع','تُدرَك كل وحدة وحدةً تامة بحدّها وفاصلتها، فتُؤلَّف منها بنية أكبر.']]});
+    return {marks:marks,cards:cards,
+      legend:'السماوي: عناصر مجمَّعة (تقارب/تشابه/تسلسل) · الأصفر: طرفا التقابل',
+      note:'التجميع الإدراكي: يجمع الذهن العناصر المتقاربة أو المتشابهة أو المتسلسلة أو المتقابلة أو المغلقة في وحدة دلالية واحدة.',
+      empty:'لم تُرصد قرائن تجميع. جرّب نصًا أطول فيه عطف أو فواصل أو تقابل.'};
+  }
+
+  var TABS=[['المسار / المعلَم',a1],['الواجهة / القاعدة',a2],['التشييء',a3],['التجميع',a4]];
+  var src=document.getElementById('src'),box=document.getElementById('result'),
+      tabsEl=document.getElementById('tabs'),panels=document.getElementById('panels');
+  var SAMPLE='الَّذِي جَعَلَ لَكُمُ الْأَرْضَ فِرَاشًا وَالسَّمَاءَ بِنَاءً وَأَنزَلَ مِنَ السَّمَاءِ مَاءً فَأَخْرَجَ بِهِ مِنَ الثَّمَرَاتِ رِزْقًا لَكُمْ';
+  document.getElementById('ex').onclick=function(){src.value=SAMPLE;run();};
+  document.getElementById('clr').onclick=function(){src.value='';box.hidden=true;src.focus();};
+  document.getElementById('go').onclick=run;
+
+  function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;}
+  function paint(host,text,T,marks){
+    var last=0;
+    T.forEach(function(t,i){
+      if(t.s>last)host.appendChild(document.createTextNode(text.slice(last,t.s)));
+      if(marks[i]){host.appendChild(el('span','m '+marks[i],text.slice(t.s,t.e)));}
+      else host.appendChild(document.createTextNode(text.slice(t.s,t.e)));
+      last=t.e;
+    });
+    if(last<text.length)host.appendChild(document.createTextNode(text.slice(last)));
+  }
+  function show(k){
+    Array.prototype.forEach.call(tabsEl.children,function(b,i){b.className=i===k?'on':'';});
+    Array.prototype.forEach.call(panels.children,function(p,i){p.hidden=i!==k;});
+  }
+  function run(){
+    var text=src.value;
+    if(!text.trim()){box.hidden=true;return;}
+    var T=parse(text);
+    tabsEl.textContent='';panels.textContent='';
+    TABS.forEach(function(tb,k){
+      var b=el('button','',tb[0]);b.onclick=function(){show(k);};tabsEl.appendChild(b);
+      var R=tb[1](T,text),p=el('div');
+      p.appendChild(el('p','legend',R.legend));
+      var h=el('div','card hl');paint(h,text,T,R.marks);p.appendChild(h);
+      p.appendChild(el('p','note',R.note));
+      if(!R.cards.length)p.appendChild(el('div','card',R.empty));
+      R.cards.forEach(function(c){
+        var d=el('div','card');d.appendChild(el('div','ttl',c.t));
+        c.rows.forEach(function(r){var row=el('div','r');row.appendChild(el('b','',r[0]+': '));row.appendChild(document.createTextNode(r[1]));d.appendChild(row);});
+        p.appendChild(d);
+      });
+      panels.appendChild(p);
+    });
+    box.hidden=false;show(0);
+    box.scrollIntoView({behavior:'smooth',block:'start'});
+  }
+})();
+</script>
+</body>
+  </html>
